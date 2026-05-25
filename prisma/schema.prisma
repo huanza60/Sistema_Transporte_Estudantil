@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Utilizador {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  email     String   @unique
+  senha     String
+  perfil    String
+  telefone  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  estudante     Estudante?
+  motorista     Motorista?
+  administrador Administrador?
+  notificacoes  Notificacao[]
+}
+
+model Estudante {
+  id            Int      @id @default(autoincrement())
+  utilizadorId  Int      @unique
+  matricula     String   @unique
+  curso         String
+  activo        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  utilizador Utilizador @relation(fields: [utilizadorId], references: [id], onDelete: Cascade)
+  reservas   Reserva[]
+}
+
+model Motorista {
+  id           Int      @id @default(autoincrement())
+  utilizadorId Int      @unique
+  cartaConducao String  @unique
+  telefone     String
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  utilizador Utilizador @relation(fields: [utilizadorId], references: [id], onDelete: Cascade)
+  viagens    Viagem[]
+}
+
+model Administrador {
+  id           Int      @id @default(autoincrement())
+  utilizadorId Int      @unique
+  cargo        String   @default("Administrador")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  utilizador Utilizador @relation(fields: [utilizadorId], references: [id], onDelete: Cascade)
+}
+
+model Veiculo {
+  id          Int      @id @default(autoincrement())
+  placa       String   @unique
+  marca       String
+  modelo      String
+  ano         Int
+  capacidade  Int
+  activo      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  viagens Viagem[]
+}
+
+model Rota {
+  id          Int      @id @default(autoincrement())
+  origem      String
+  destino     String
+  provincia   String   @default("Tete")
+  distanciaKm Float?
+  activa      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  horarios Horario[]
+  viagens  Viagem[]
+}
+
+model Horario {
+  id        Int      @id @default(autoincrement())
+  horaPartida String
+  horaChegada String?
+  diaSemana  String
+  rotaId    Int
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rota    Rota     @relation(fields: [rotaId], references: [id], onDelete: Cascade)
+  viagens Viagem[]
+}
+
+model Viagem {
+  id            Int      @id @default(autoincrement())
+  data          DateTime
+  rotaId        Int
+  horarioId     Int
+  veiculoId     Int
+  motoristaId   Int
+  realizada     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  rota       Rota        @relation(fields: [rotaId], references: [id])
+  horario    Horario     @relation(fields: [horarioId], references: [id])
+  veiculo    Veiculo     @relation(fields: [veiculoId], references: [id])
+  motorista  Motorista   @relation(fields: [motoristaId], references: [id])
+  reservas   Reserva[]
+  ocorrencias Ocorrencia[]
+}
+
+model Reserva {
+  id          Int      @id @default(autoincrement())
+  estudanteId Int
+  viagemId    Int
+  assento     Int
+  status      String   @default("confirmada")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  estudante Estudante @relation(fields: [estudanteId], references: [id])
+  viagem    Viagem    @relation(fields: [viagemId], references: [id])
+
+  @@unique([estudanteId, viagemId])
+}
+
+model Notificacao {
+  id          Int      @id @default(autoincrement())
+  utilizadorId Int
+  mensagem    String
+  lida        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  utilizador Utilizador @relation(fields: [utilizadorId], references: [id], onDelete: Cascade)
+}
+
+model Ocorrencia {
+  id          Int      @id @default(autoincrement())
+  viagemId    Int
+  descricao   String
+  tipo        String
+  resolvida   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  viagem Viagem @relation(fields: [viagemId], references: [id])
+}
